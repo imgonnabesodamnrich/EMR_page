@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>论文笔记：基于经验模式重构（EMR）的液压泵数据增强</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.2.0/github-markdown.min.css">
+    
+    <!-- 引入 MathJax 用于渲染 LaTeX 数学公式 -->
+    <script>
+        MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body { margin: 0; padding: 0; display: flex; min-height: 100vh; background-color: #fff; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+        .sidebar { width: 280px; background-color: #f6f8fa; border-right: 1px solid #d0d7de; position: fixed; height: 100vh; overflow-y: auto; padding: 24px; box-sizing: border-box; top: 0; left: 0; z-index: 100; }
+        .sidebar h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #24292f; }
+        .sidebar ul { list-style: none; padding: 0; margin: 0; }
+        .sidebar li { margin-bottom: 8px; }
+        .sidebar a { text-decoration: none; color: #57606a; font-size: 14px; display: block; padding: 4px 0; transition: color 0.2s; }
+        .sidebar a:hover { color: #0969da; text-decoration: underline; }
+        .sidebar .sub-menu { margin-left: 20px; margin-top: 4px; font-size: 13px; }
+        .main-content { margin-left: 280px; flex: 1; padding: 40px 60px; max-width: 1000px; }
+        html { scroll-behavior: smooth; }
+        div[align="center"] { text-align: center; margin: 20px 0; }
+        @media (max-width: 900px) {
+            body { display: block; }
+            .sidebar { position: relative; width: 100%; height: auto; border-right: none; border-bottom: 1px solid #d0d7de; }
+            .main-content { margin-left: 0; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <h2>目录</h2>
+        <ul>
+            <li><a href="#1-研究背景">1. 研究背景</a></li>
+            <li><a href="#2-现有数据增强方法的局限性">2. 现有数据增强方法的局限性</a></li>
+            <li><a href="#3-核心方法经验模式重构emr">3. 核心方法：经验模式重构 (EMR)</a></li>
+            <li><a href="#4-结合深度学习的诊断流程">4. 结合深度学习的诊断流程</a></li>
+            <li><a href="#5-实验结果">5. 实验结果</a></li>
+            <li><a href="#6-总结">6. 总结</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content markdown-body">
+        
+        <h1>论文笔记：基于经验模式重构（EMR）的液压泵振动信号数据增强与故障诊断</h1>
+
+        <blockquote>
+            <p><strong>Paper Title:</strong> Empirical mode reconstruction: Preserving intrinsic components in data augmentation for intelligent fault diagnosis of civil aviation hydraulic pumps</p>
+            <p><strong>Journal:</strong> <em>Computers in Industry</em> (Elsevier), Vol. 134, 2022</p>
+            <p><strong>DOI:</strong> <a href="https://doi.org/10.1016/j.compind.2021.103557">10.1016/j.compind.2021.103557</a></p>
+        </blockquote>
+
+        <p>
+            <img src="https://img.shields.io/badge/DOI-10.1016%2Fj.compind.2021.103557-blue" alt="DOI"> 
+            <img src="https://img.shields.io/badge/Status-Published-brightgreen" alt="Status"> 
+            <img src="https://img.shields.io/badge/Topic-Data_Augmentation-orange" alt="Topic"> 
+            <img src="https://img.shields.io/badge/Method-EMR_&_ConvNet-lightgrey" alt="Method">
+        </p>
+
+        <hr>
+
+        <h2 id="1-研究背景">1. 研究背景</h2>
+        <p>民用航空液压泵是控制飞机起降和飞行姿态的核心动力源。由于运行环境恶劣，液压泵不可避免地会产生磨损、腐蚀等故障。基于深度学习的数据驱动方法在故障诊断中表现出了良好的潜力，因为它们不需要人工手动提取复杂的物理特征。</p>
+        <p>然而，在实际工业场景中，深度学习面临一个基本矛盾：<strong>数据不平衡</strong>。液压泵在绝大多数时间里都处于健康运行状态，因此收集到的“健康数据”极其庞大；而真正发生故障的时间很短，导致“故障数据”非常稀少。如果直接用这种极度不平衡的数据去训练神经网络，模型会倾向于把所有样本都预测为“健康”，从而失去诊断故障的能力。</p>
+
+        <div align="center">
+          <img width="70%" src="https://github.com/user-attachments/assets/09599dcb-e8b9-4163-b543-fc057a777ba4" />
+          <p><em>图1 数据不平衡分类与平衡分类的示意图对比</em></p>
+        </div>
+
+        <h2 id="2-现有数据增强方法的局限性">2. 现有数据增强方法的局限性</h2>
+        <p>为了解决数据不平衡，通常的方法是“数据增强”，即人为制造一些少数类（故障类）样本。在图像处理领域，数据增强非常直观（如旋转、平移）；但在<strong>一维振动信号</strong>领域，直接应用简单的变换可能会改变信号的物理特性。如果盲目改变振动信号的幅值或频率，生成的信号可能就不再属于原来的故障类别，这会给深度学习模型提供错误的引导。</p>
+
+        <h2 id="3-核心方法经验模式重构emr">3. 核心方法：经验模式重构（EMR）</h2>
+        <p>论文提出了一种针对一维振动信号的数据增强方法——<strong>经验模式重构 (EMR)</strong>。核心思想是在生成新样本的同时，保留原始信号的内在物理成分，确保新样本的多样性且不改变故障类别。</p>
+        
+        <p>EMR 的具体步骤如下：</p>
+        <ol>
+            <li><strong>信号分解 (EMD)</strong>：使用经验模态分解（EMD）将一段原始故障振动信号分解成多个基本的<strong>固有模态函数 (IMF)</strong>。</li>
+        </ol>
+        <div align="center">
+          <img width="70%" src="https://github.com/user-attachments/assets/632cd5d9-c77b-4ba3-906b-fde4521cb199" />
+          <p><em>图2 原始振动信号及其分解出的5个固有模态函数 (IMF)</em></p>
+        </div>
+        <ol start="2">
+            <li><strong>随机加权生成多样性</strong>：在多个 IMF 中，随机选择一个并乘以随机权重，增加数据多样性。</li>
+            <li><strong>信号重构</strong>：将改变权重后的 IMF 与其他 IMF 重新组合成新信号。</li>
+            <li><strong>标准差 (STD) 对齐（关键步骤）</strong>：强制要求重构后的新信号经过缩放，使其标准差与原始采集的故障信号<strong>完全一致</strong>，确保不脱离原有的故障类别属性。</li>
+        </ol>
+        <div align="center">
+          <img width="40%" src="https://github.com/user-attachments/assets/7ecefbff-0a49-4457-be6d-1a9ba6a4dbf8" />
+          <p><em>图3 EMR 数据增强算法的完整流程</em></p>
+        </div>
+
+        <h2 id="4-结合深度学习的诊断流程">4. 结合深度学习的诊断流程</h2>
+        <div align="center">
+          <img src="https://github.com/user-attachments/assets/606226c6-ee42-4f98-b9dd-94daf201c989" />
+          <p><em>图4 用于故障特征提取的一维卷积神经网络 (ConvNet) 结构</em></p>
+        </div>
+        <p>有了 EMR 方法后，整体流程如下：</p>
+        <ul>
+            <li>取出故障样本，使用 EMR 批量扩充至与健康样本数量一致，形成平衡训练集。</li>
+            <li>将平衡数据集输入到一维卷积神经网络 (ConvNet) 进行学习。</li>
+            <li>在训练的每一个 Epoch 中对故障样本进行随机增强，提升模型泛化能力。</li>
+        </ul>
+
+        <h2 id="5-实验结果">5. 实验结果</h2>
+        <p>论文采用了航空液压泵地面试验数据验证。在健康样本与故障样本比例高达 <strong>100:1</strong> 的极度不平衡场景下：</p>
+        <ul>
+            <li><strong>EMR + ConvNet</strong> 的平均 F1 分数达到了 <strong>97.01%</strong>，较基线模型提高了约 4.39%。</li>
+            <li>通过 t-SNE 高维特征可视化观察到，EMR 增强后的模型能将不同类型的故障样本清晰地分隔。</li>
+        </ul>
+
+        <h2 id="6-总结">6. 总结</h2>
+        <p>经验模式重构 (EMR) 通过“分解-加权-重构-方差对齐”机制，保证了生成样本的多样性并守护了样本的物理类别属性。该方法不仅适用于航空液压泵，对其他旋转及往复式机械设备的振动信号分析也具有直接的参考价值。</p>
+
+        <hr>
+        <h2 id="文献来源">文献来源</h2>
+        <p><strong>Paper Title:</strong> Empirical mode reconstruction: Preserving intrinsic components in data augmentation for intelligent fault diagnosis of civil aviation hydraulic pumps</p>
+        <p><strong>Journal:</strong> <em>Computers in Industry</em> (Elsevier), Vol. 134, 2022</p>
+        <p><strong>DOI:</strong> <a href="https://doi.org/10.1016/j.compind.2021.103557">10.1016/j.compind.2021.103557</a></p>
+
+    </main>
+
+</body>
+</html>

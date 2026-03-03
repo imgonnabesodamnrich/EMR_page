@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paper Note: Empirical Mode Reconstruction (EMR) for Hydraulic Pump</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.2.0/github-markdown.min.css">
+    
+    <script>
+        MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body { margin: 0; padding: 0; display: flex; min-height: 100vh; background-color: #fff; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+        .sidebar { width: 280px; background-color: #f6f8fa; border-right: 1px solid #d0d7de; position: fixed; height: 100vh; overflow-y: auto; padding: 24px; box-sizing: border-box; top: 0; left: 0; z-index: 100; }
+        .sidebar h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #24292f; }
+        .sidebar ul { list-style: none; padding: 0; margin: 0; }
+        .sidebar li { margin-bottom: 8px; }
+        .sidebar a { text-decoration: none; color: #57606a; font-size: 14px; display: block; padding: 4px 0; transition: color 0.2s; }
+        .sidebar a:hover { color: #0969da; text-decoration: underline; }
+        .sidebar .sub-menu { margin-left: 20px; margin-top: 4px; font-size: 13px; }
+        .main-content { margin-left: 280px; flex: 1; padding: 40px 60px; max-width: 1000px; }
+        html { scroll-behavior: smooth; }
+        div[align="center"] { text-align: center; margin: 20px 0; }
+        @media (max-width: 900px) {
+            body { display: block; }
+            .sidebar { position: relative; width: 100%; height: auto; border-right: none; border-bottom: 1px solid #d0d7de; }
+            .main-content { margin-left: 0; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <h2>Contents</h2>
+        <ul>
+            <li><a href="#1-background">1. Research Background</a></li>
+            <li><a href="#2-limitations">2. Limitations of Existing Methods</a></li>
+            <li><a href="#3-core-method">3. Core Method: EMR</a></li>
+            <li><a href="#4-workflow">4. Deep Learning Workflow</a></li>
+            <li><a href="#5-results">5. Experimental Results</a></li>
+            <li><a href="#6-conclusion">6. Conclusion</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content markdown-body">
+        
+        <h1>Paper Note: Data Augmentation and Fault Diagnosis of Hydraulic Pumps via Empirical Mode Reconstruction (EMR)</h1>
+
+        <blockquote>
+            <p><strong>Paper Title:</strong> Empirical mode reconstruction: Preserving intrinsic components in data augmentation for intelligent fault diagnosis of civil aviation hydraulic pumps</p>
+            <p><strong>Journal:</strong> <em>Computers in Industry</em> (Elsevier), Vol. 134, 2022</p>
+            <p><strong>DOI:</strong> <a href="https://doi.org/10.1016/j.compind.2021.103557">10.1016/j.compind.2021.103557</a></p>
+        </blockquote>
+
+        <p>
+            <img src="https://img.shields.io/badge/DOI-10.1016%2Fj.compind.2021.103557-blue" alt="DOI"> 
+            <img src="https://img.shields.io/badge/Status-Published-brightgreen" alt="Status"> 
+            <img src="https://img.shields.io/badge/Topic-Data_Augmentation-orange" alt="Topic"> 
+            <img src="https://img.shields.io/badge/Method-EMR_&_ConvNet-lightgrey" alt="Method">
+        </p>
+
+        <hr>
+
+        <h2 id="1-background">1. Research Background</h2>
+        <p>Civil aviation hydraulic pumps are core power sources for controlling aircraft landing gear and flight attitude. Due to harsh operating environments, they inevitably suffer from wear and corrosion. Deep learning methods have shown great potential for fault diagnosis as they eliminate the need for manual feature extraction.</p>
+        <p>However, a major challenge is <strong>Data Imbalance</strong>. Pumps operate in a healthy state most of the time, resulting in massive "healthy data" but very scarce "fault data." Training neural networks on such imbalanced data causes models to predict all samples as "healthy," losing diagnostic ability.</p>
+
+        <div align="center">
+          <img width="70%" src="https://github.com/user-attachments/assets/09599dcb-e8b9-4163-b543-fc057a777ba4" />
+          <p><em>Fig 1. Imbalanced vs. Balanced classification schematic</em></p>
+        </div>
+
+        <h2 id="2-limitations">2. Limitations of Existing Data Augmentation Methods</h2>
+        <p>To solve imbalance, "Data Augmentation" is commonly used to create artificial minority samples. While intuitive in image processing (e.g., rotation), applying simple transformations to <strong>1D vibration signals</strong> can alter physical characteristics. Blindly changing amplitudes or frequencies might move a signal out of its original fault category, providing incorrect labels to the model.</p>
+
+        <h2 id="3-core-method">3. Core Method: Empirical Mode Reconstruction (EMR)</h2>
+        <p>The paper proposes <strong>Empirical Mode Reconstruction (EMR)</strong> for 1D signals. The core idea is to generate diverse samples while preserving intrinsic physical components to maintain the original fault category.</p>
+        
+        <p>The EMR steps are:</p>
+        <ol>
+            <li><strong>Signal Decomposition (EMD)</strong>: Use Empirical Mode Decomposition to decompose a raw fault vibration signal into multiple <strong>Intrinsic Mode Functions (IMFs)</strong>.</li>
+        </ol>
+        <div align="center">
+          <img width="70%" src="https://github.com/user-attachments/assets/632cd5d9-c77b-4ba3-906b-fde4521cb199" />
+          <p><em>Fig 2. Original signal and its 5 decomposed IMFs</em></p>
+        </div>
+        <ol start="2">
+            <li><strong>Random Weighting</strong>: Select one IMF randomly and multiply it by a random weight to add diversity.</li>
+            <li><strong>Reconstruction</strong>: Sum the modified IMF with others to form a new signal.</li>
+            <li><strong>Standard Deviation (STD) Alignment</strong>: Scale the reconstructed signal so its STD **exactly matches** the original fault signal, ensuring it remains within the correct physical fault category.</li>
+        </ol>
+        <div align="center">
+          <img width="40%" src="https://github.com/user-attachments/assets/7ecefbff-0a49-4457-be6d-1a9ba6a4dbf8" />
+          <p><em>Fig 3. Complete EMR data augmentation flowchart</em></p>
+        </div>
+
+        <h2 id="4-workflow">4. Deep Learning Workflow</h2>
+        <div align="center">
+          <img src="https://github.com/user-attachments/assets/606226c6-ee42-4f98-b9dd-94daf201c989" />
+          <p><em>Fig 4. 1D Convolutional Neural Network (ConvNet) for feature extraction</em></p>
+        </div>
+        <p>The overall framework:</p>
+        <ul>
+            <li>Extract minority fault samples and augment them via EMR to balance the training set.</li>
+            <li>Input the balanced set into a 1D-ConvNet for feature learning and classification.</li>
+            <li>Apply random EMR augmentation in every training Epoch to enhance generalization.</li>
+        </ul>
+
+        <h2 id="5-results">5. Experimental Results</h2>
+        <p>Verified with real aviation hydraulic pump ground test data. In an extreme <strong>100:1</strong> imbalance scenario:</p>
+        <ul>
+            <li><strong>EMR + ConvNet</strong> achieved an average F1-score of <strong>97.01%</strong>, a 4.39% improvement over the baseline.</li>
+            <li>t-SNE visualization showed that EMR-augmented models clearly separate different fault types with no category overlap.</li>
+        </ul>
+
+        <h2 id="6-conclusion">6. Conclusion</h2>
+        <p>EMR ensures sample diversity and physical validity through its "Decomposition-Weighting-Reconstruction-STD Alignment" mechanism. It is highly applicable to vibration signal analysis for various rotating and reciprocating machinery beyond aviation pumps.</p>
+
+        <hr>
+        <h2 id="literature-source">Reference</h2>
+        <p><strong>Paper Title:</strong> Empirical mode reconstruction: Preserving intrinsic components in data augmentation for intelligent fault diagnosis of civil aviation hydraulic pumps</p>
+        <p><strong>Journal:</strong> <em>Computers in Industry</em> (Elsevier), Vol. 134, 2022</p>
+        <p><strong>DOI:</strong> <a href="https://doi.org/10.1016/j.compind.2021.103557">10.1016/j.compind.2021.103557</a></p>
+
+    </main>
+
+</body>
+</html>

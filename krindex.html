@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>논문 노트: 경험적 모드 재구성(EMR)을 통한 유압 펌프 데이터 증강</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.2.0/github-markdown.min.css">
+    
+    <script>
+        MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body { margin: 0; padding: 0; display: flex; min-height: 100vh; background-color: #fff; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+        .sidebar { width: 280px; background-color: #f6f8fa; border-right: 1px solid #d0d7de; position: fixed; height: 100vh; overflow-y: auto; padding: 24px; box-sizing: border-box; top: 0; left: 0; z-index: 100; }
+        .sidebar h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #24292f; }
+        .sidebar ul { list-style: none; padding: 0; margin: 0; }
+        .sidebar li { margin-bottom: 8px; }
+        .sidebar a { text-decoration: none; color: #57606a; font-size: 14px; display: block; padding: 4px 0; transition: color 0.2s; }
+        .sidebar a:hover { color: #0969da; text-decoration: underline; }
+        .sidebar .sub-menu { margin-left: 20px; margin-top: 4px; font-size: 13px; }
+        .main-content { margin-left: 280px; flex: 1; padding: 40px 60px; max-width: 1000px; }
+        html { scroll-behavior: smooth; }
+        div[align="center"] { text-align: center; margin: 20px 0; }
+        @media (max-width: 900px) {
+            body { display: block; }
+            .sidebar { position: relative; width: 100%; height: auto; border-right: none; border-bottom: 1px solid #d0d7de; }
+            .main-content { margin-left: 0; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <h2>목차</h2>
+        <ul>
+            <li><a href="#1-background">1. 연구 배경</a></li>
+            <li><a href="#2-limitations">2. 기존 데이터 증강 방법의 한계</a></li>
+            <li><a href="#3-core-method">3. 핵심 방법: 경험적 모드 재구성 (EMR)</a></li>
+            <li><a href="#4-workflow">4. 딥러닝 결합 진단 프로세스</a></li>
+            <li><a href="#5-results">5. 실험 결과</a></li>
+            <li><a href="#6-conclusion">6. 결론</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content markdown-body">
+        
+        <h1>논문 노트: 경험적 모드 재구성(EMR) 기반 유압 펌프 진동 신호 데이터 증강 및 고장 진단</h1>
+
+        <blockquote>
+            <p><strong>Paper Title:</strong> Empirical mode reconstruction: Preserving intrinsic components in data augmentation for intelligent fault diagnosis of civil aviation hydraulic pumps</p>
+            <p><strong>Journal:</strong> <em>Computers in Industry</em> (Elsevier), Vol. 134, 2022</p>
+            <p><strong>DOI:</strong> <a href="https://doi.org/10.1016/j.compind.2021.103557">10.1016/j.compind.2021.103557</a></p>
+        </blockquote>
+
+        <p>
+            <img src="https://img.shields.io/badge/DOI-10.1016%2Fj.compind.2021.103557-blue" alt="DOI"> 
+            <img src="https://img.shields.io/badge/Status-Published-brightgreen" alt="Status"> 
+            <img src="https://img.shields.io/badge/Topic-Data_Augmentation-orange" alt="Topic"> 
+            <img src="https://img.shields.io/badge/Method-EMR_&_ConvNet-lightgrey" alt="Method">
+        </p>
+
+        <hr>
+
+        <h2 id="1-background">1. 연구 배경</h2>
+        <p>민간 항공 유압 펌프는 항공기의 이착륙과 비행 자세를 제어하는 핵심 동력원입니다. 가혹한 운용 환경으로 인해 마모, 부식 등의 고장이 불가피하게 발생합니다. 딥러닝 기반 데이터 주도 방법은 사람이 직접 물리적 특징을 추출할 필요가 없어 고장 진단에서 높은 잠재력을 보여왔습니다.</p>
+        <p>그러나 실제 산업 현장에서 딥러닝은 <strong>데이터 불균형</strong>이라는 문제에 직면합니다. 펌프는 대부분의 시간 동안 정상 작동하므로 '정상 데이터'는 방대하지만, 실제 '고장 데이터'는 매우 희소합니다. 이러한 불균형한 데이터로 신경망을 훈련하면 모델은 모든 샘플을 '정상'으로 예측하려는 경향을 보이며 진단 능력을 상실하게 됩니다.</p>
+
+        <div align="center">
+          <img width="70%" src="https://github.com/user-attachments/assets/09599dcb-e8b9-4163-b543-fc057a777ba4" />
+          <p><em>그림 1 데이터 불균형 분류와 균형 분류의 비교 모식도</em></p>
+        </div>
+
+        <h2 id="2-limitations">2. 기존 데이터 증강 방법의 한계</h2>
+        <p>불균형 문제를 해결하기 위해 '데이터 증강'을 통해 인위적인 고장 샘플을 생성합니다. 이미지 처리에서는 회전, 반전 등의 기법이 효과적이지만, <strong>1차원 진동 신호</strong>에서는 단순한 변환이 신호의 물리적 특성을 변화시킬 수 있습니다. 진폭이나 주파수를 무분별하게 변경하면 생성된 신호가 원래의 고장 범주에 속하지 않게 되어 모델에 잘못된 학습 정보를 제공하게 됩니다.</p>
+
+        <h2 id="3-core-method">3. 핵심 방법: 경험적 모드 재구성(EMR)</h2>
+        <p>본 논문에서는 1차원 진동 신호를 위한 데이터 증강 방법인 **경험적 모드 재구성 (EMR)**을 제안합니다. 핵심 아이디어는 새로운 샘플을 생성할 때 원래 신호의 내재적 물리 성분을 보존하여 다양성을 확보하면서도 고장 범주를 유지하는 것입니다.</p>
+        
+        <p>EMR 의 구체적인 단계는 다음과 같습니다:</p>
+        <ol>
+            <li><strong>신호 분해 (EMD)</strong>: 경험적 모드 분해 (EMD)를 사용하여 원래 고장 진동 신호를 여러 개의 기본 **고유 모드 함수 (IMF)** 로 분해합니다.</li>
+        </ol>
+        <div align="center">
+          <img width="70%" src="https://github.com/user-attachments/assets/632cd5d9-c77b-4ba3-906b-fde4521cb199" />
+          <p><em>그림 2 원본 신호와 분해된 5개의 고유 모드 함수 (IMF)</em></p>
+        </div>
+        <ol start="2">
+            <li><strong>무작위 가중치를 통한 다양성 생성</strong>: 분해된 IMF 중 하나를 무작위로 선택하고 무작위 가중치를 곱하여 데이터의 다양성을 높입니다.</li>
+            <li><strong>신호 재구성</strong>: 가중치가 변경된 IMF를 나머지 IMF와 다시 합쳐 새로운 신호를 만듭니다.</li>
+            <li><strong>표준편차 (STD) 정렬 (핵심 단계)</strong>: 생성된 신호의 표준편차가 원래 고장 신호와 **완전히 일치**하도록 수학적 스케일링을 수행하여 물리적 고장 속성을 유지합니다.</li>
+        </ol>
+        <div align="center">
+          <img width="40%" src="https://github.com/user-attachments/assets/7ecefbff-0a49-4457-be6d-1a9ba6a4dbf8" />
+          <p><em>그림 3 EMR 데이터 증강 알고리즘의 전체 프로세스</em></p>
+        </div>
+
+        <h2 id="4-workflow">4. 딥러닝 결합 진단 프로세스</h2>
+        <div align="center">
+          <img src="https://github.com/user-attachments/assets/606226c6-ee42-4f98-b9dd-94daf201c989" />
+          <p><em>그림 4 특징 추출을 위한 1차원 합성곱 신경망 (ConvNet) 구조</em></p>
+        </div>
+        <p>전체 진단 프레임워크:</p>
+        <ul>
+            <li>고장 샘플을 추출하여 EMR로 정상 샘플 수와 동일하게 확장하여 균형 잡힌 훈련 세트를 만듭니다.</li>
+            <li>1차원 ConvNet에 입력하여 특징 학습 및 분류를 수행합니다.</li>
+            <li>매 훈련 Epoch마다 고장 샘플에 무작위 EMR 증강을 적용하여 일반화 성능을 높입니다.</li>
+        </ul>
+
+        <h2 id="5-results">5. 실험 결과</h2>
+        <p>실제 항공 유압 펌프 지상 시험 데이터를 통해 검증한 결과, 불균형 비율이 <strong>100:1</strong>인 상황에서:</p>
+        <ul>
+            <li><strong>EMR + ConvNet</strong>의 평균 F1 점수는 <strong>97.01%</strong>를 기록하여 베이스라인 모델보다 약 4.39% 향상되었습니다.</li>
+            <li>t-SNE 시각화 결과, EMR 증강을 거친 모델은 서로 다른 고장 유형을 명확하게 구분해냈습니다.</li>
+        </ul>
+
+        <h2 id="6-conclusion">6. 결론</h2>
+        <p>EMR은 '분해-가중-재구성-분산 정렬' 메커니즘을 통해 샘플의 다양성과 물리적 타당성을 동시에 보장합니다. 이 방법은 항공 유압 펌프뿐만 아니라 다양한 회전 및 왕복 기계 장비의 진동 신호 분석에 직접적인 참고 가치가 있습니다.</p>
+
+        <hr>
+        <h2 id="문헌-정보">참고 문헌</h2>
+        <p><strong>Paper Title:</strong> Empirical mode reconstruction: Preserving intrinsic components in data augmentation for intelligent fault diagnosis of civil aviation hydraulic pumps</p>
+        <p><strong>Journal:</strong> <em>Computers in Industry</em> (Elsevier), Vol. 134, 2022</p>
+        <p><strong>DOI:</strong> <a href="https://doi.org/10.1016/j.compind.2021.103557">10.1016/j.compind.2021.103557</a></p>
+
+    </main>
+
+</body>
+</html>

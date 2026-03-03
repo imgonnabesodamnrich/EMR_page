@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>論文ノート：経験的モード再構成（EMR）による油圧ポンプのデータ拡張</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.2.0/github-markdown.min.css">
+    
+    <script>
+        MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body { margin: 0; padding: 0; display: flex; min-height: 100vh; background-color: #fff; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+        .sidebar { width: 280px; background-color: #f6f8fa; border-right: 1px solid #d0d7de; position: fixed; height: 100vh; overflow-y: auto; padding: 24px; box-sizing: border-box; top: 0; left: 0; z-index: 100; }
+        .sidebar h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #24292f; }
+        .sidebar ul { list-style: none; padding: 0; margin: 0; }
+        .sidebar li { margin-bottom: 8px; }
+        .sidebar a { text-decoration: none; color: #57606a; font-size: 14px; display: block; padding: 4px 0; transition: color 0.2s; }
+        .sidebar a:hover { color: #0969da; text-decoration: underline; }
+        .sidebar .sub-menu { margin-left: 20px; margin-top: 4px; font-size: 13px; }
+        .main-content { margin-left: 280px; flex: 1; padding: 40px 60px; max-width: 1000px; }
+        html { scroll-behavior: smooth; }
+        div[align="center"] { text-align: center; margin: 20px 0; }
+        @media (max-width: 900px) {
+            body { display: block; }
+            .sidebar { position: relative; width: 100%; height: auto; border-right: none; border-bottom: 1px solid #d0d7de; }
+            .main-content { margin-left: 0; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <h2>目次</h2>
+        <ul>
+            <li><a href="#1-background">1. 研究背景</a></li>
+            <li><a href="#2-limitations">2. 既存のデータ拡張手法の限界</a></li>
+            <li><a href="#3-core-method">3. 核心手法：経験的モード再構成 (EMR)</a></li>
+            <li><a href="#4-workflow">4. ディープラーニングを用いた診断フロー</a></li>
+            <li><a href="#5-results">5. 実験結果</a></li>
+            <li><a href="#6-conclusion">6. 結論</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content markdown-body">
+        
+        <h1>論文ノート：経験的モード再構成（EMR）に基づく油圧ポンプの振動信号データ拡張と故障診断</h1>
+
+        <blockquote>
+            <p><strong>Paper Title:</strong> Empirical mode reconstruction: Preserving intrinsic components in data augmentation for intelligent fault diagnosis of civil aviation hydraulic pumps</p>
+            <p><strong>Journal:</strong> <em>Computers in Industry</em> (Elsevier), Vol. 134, 2022</p>
+            <p><strong>DOI:</strong> <a href="https://doi.org/10.1016/j.compind.2021.103557">10.1016/j.compind.2021.103557</a></p>
+        </blockquote>
+
+        <p>
+            <img src="https://img.shields.io/badge/DOI-10.1016%2Fj.compind.2021.103557-blue" alt="DOI"> 
+            <img src="https://img.shields.io/badge/Status-Published-brightgreen" alt="Status"> 
+            <img src="https://img.shields.io/badge/Topic-Data_Augmentation-orange" alt="Topic"> 
+            <img src="https://img.shields.io/badge/Method-EMR_&_ConvNet-lightgrey" alt="Method">
+        </p>
+
+        <hr>
+
+        <h2 id="1-background">1. 研究背景</h2>
+        <p>民間航空機の油圧ポンプは、離着陸や飛行姿勢を制御するための核心的な動力源です。過酷な動作環境により、摩耗や腐食などの故障が不可避的に発生します。ディープラーニングに基づくデータ駆動型の手法は、手動での物理的特徴抽出を必要としないため、故障診断において高い可能性を示しています。</p>
+        <p>しかし、実際の産業現場では<strong>データの不均衡</strong>という課題に直面しています。ポンプの稼働時間の大部分は正常な状態であるため、収集される「正常データ」は膨大ですが、実際の「故障データ」は非常に希少です。この不均衡なデータでニューラルネットワークを学習させると、モデルはすべてのサンプルを「正常」と予測する傾向があり、診断能力を失ってしまいます。</p>
+
+        <div align="center">
+          <img width="70%" src="https://github.com/user-attachments/assets/09599dcb-e8b9-4163-b543-fc057a777ba4" />
+          <p><em>図1 不均衡分類と均衡分類の比較模式図</em></p>
+        </div>
+
+        <h2 id="2-limitations">2. 既存のデータ拡張手法の限界</h2>
+        <p>データの不均衡を解決するために、通常は「データ拡張」によって故障クラスのサンプルを人工的に生成します。画像処理では回転や反転などの手法が直感的ですが、<strong>1次元の振動信号</strong>では、単純な変換が信号の物理的特性を変えてしまう可能性があります。振幅や周波数を無闇に変えると、生成された信号が元の故障カテゴリに属さなくなり、モデルに誤ったラベルを学習させる原因となります。</p>
+
+        <h2 id="3-core-method">3. 核心手法：経験的モード再構成（EMR）</h2>
+        <p>本論文では、1次元振動信号に特化したデータ拡張手法**経験的モード再構成 (EMR)**を提案しています。核心的なアイデアは、新しいサンプルを生成する際に、元の信号の固有の物理成分を保持し、多様性を確保しつつ故障カテゴリを維持することです。</p>
+        
+        <p>EMR の具体的な手順は以下の通りです：</p>
+        <ol>
+            <li><strong>信号分解 (EMD)</strong>：経験的モード分解 (EMD) を用いて、元の故障振動信号を複数の基本的な**固有モード関数 (IMF)** に分解します。</li>
+        </ol>
+        <div align="center">
+          <img width="70%" src="https://github.com/user-attachments/assets/632cd5d9-c77b-4ba3-906b-fde4521cb199" />
+          <p><em>図2 元の信号と分解された5つの固有モード関数 (IMF)</em></p>
+        </div>
+        <ol start="2">
+            <li><strong>ランダムな重み付けによる多様性の生成</strong>：IMF の中から1つをランダムに選び、ランダムな重みを乗じることで、データの多様性を高めます。</li>
+            <li><strong>信号再構成</strong>：重みを変えた IMF と他の IMF を再び足し合わせ、新しい信号を生成します。</li>
+            <li><strong>標準偏差 (STD) のアライメント（重要ステップ）</strong>：生成された信号の標準偏差が元の故障信号と**完全に一致**するように数学的なスケーリングを行い、物理的な故障カテゴリから逸脱しないようにします。</li>
+        </ol>
+        <div align="center">
+          <img width="40%" src="https://github.com/user-attachments/assets/7ecefbff-0a49-4457-be6d-1a9ba6a4dbf8" />
+          <p><em>図3 EMR データ拡張アルゴリズムの全体フロー</em></p>
+        </div>
+
+        <h2 id="4-workflow">4. ディープラーニングを用いた診断フロー</h2>
+        <div align="center">
+          <img src="https://github.com/user-attachments/assets/606226c6-ee42-4f98-b9dd-94daf201c989" />
+          <p><em>図4 特徴抽出用1次元畳み込みニューラルネットワーク (ConvNet) の構造</em></p>
+        </div>
+        <p>診断フレームワークの全体像：</p>
+        <ul>
+            <li>故障サンプルを取り出し、EMR を用いて正常サンプルと同じ数になるまで拡張し、均衡の取れた学習セットを作成します。</li>
+            <li>1次元 ConvNet に入力し、学習を行います。</li>
+            <li>学習の各 Epoch で故障サンプルに EMR によるランダムな拡張を適用し、汎化性能を高めます。</li>
+        </ul>
+
+        <h2 id="5-results">5. 実験結果</h2>
+        <p>実際の航空油圧ポンプの試験データで検証。不均衡比が <strong>100:1</strong> という極端な状況下で：</p>
+        <ul>
+            <li><strong>EMR + ConvNet</strong> の平均 F1 スコアは <strong>97.01%</strong> に達し、ベースラインより約 4.39% 向上しました。</li>
+            <li>t-SNE による可視化の結果、EMR 拡張後のモデルは異なる故障タイプを明確に分離できていることが確認されました。</li>
+        </ul>
+
+        <h2 id="6-conclusion">6. 結論</h2>
+        <p>EMR は「分解-加重-再構成-分散アライメント」メカニズムにより、サンプルの多様性と物理的な正当性を両立させます。この手法は航空ポンプだけでなく、他の回転・往復機械の振動信号解析にも直接応用可能です。</p>
+
+        <hr>
+        <h2 id="文献情報">参考文献</h2>
+        <p><strong>Paper Title:</strong> Empirical mode reconstruction: Preserving intrinsic components in data augmentation for intelligent fault diagnosis of civil aviation hydraulic pumps</p>
+        <p><strong>Journal:</strong> <em>Computers in Industry</em> (Elsevier), Vol. 134, 2022</p>
+        <p><strong>DOI:</strong> <a href="https://doi.org/10.1016/j.compind.2021.103557">10.1016/j.compind.2021.103557</a></p>
+
+    </main>
+
+</body>
+</html>
